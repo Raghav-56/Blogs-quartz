@@ -1,3 +1,8 @@
+---
+title: The backend never became public
+date: 2026-08-26
+---
+
 <!--
 WHAT THIS FILE IS
 Long-form newsletter post. ~2,000 words of prose. Written for a Canva layout where the
