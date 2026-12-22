@@ -32,7 +32,7 @@ sudo install -d -o ubuntu -g ubuntu -m 775 /var/www/blog.raghav56.tech
 sudo install -o root -g root -m 755 deploy/oracler/deploy-blog /usr/local/sbin/deploy-blog
 sudo install -o root -g root -m 440 deploy/oracler/sudoers-deploy-blog /etc/sudoers.d/deploy-blog
 sudo visudo -c
-sudo cp -a /etc/caddy/sites-enabled/blog.raghav56.tech /etc/caddy/backups/blog.raghav56.tech.bak
+sudo cp -an /etc/caddy/sites-enabled/blog.raghav56.tech /etc/caddy/backups/blog.raghav56.tech.bak
 sudo cp deploy/oracler/blog.raghav56.tech /etc/caddy/sites-enabled/blog.raghav56.tech
 ~/.hermes/scripts/caddy-reload.sh
 ```
@@ -52,6 +52,7 @@ gh variable set TS_AUDIENCE -R $R --env production --body '<Audience>'
 ### 4. Turn it on and publish
 
 ```sh
+R=Raghav-56/Blogs-quartz
 gh variable set BLOG_DEPLOY -R $R --body true
 gh workflow run deploy-blog.yaml -R $R --ref v5
 ```
@@ -66,6 +67,6 @@ The run ends by checking that the live site serves the commit it built. After th
 
 ## Access this grants
 
-`tag:ci` may log in to oracler only as `deploy`. That account can also publish the portfolio and its API, so a workflow on `v5` in this repository could do so too. Only `v5` can use the `production` environment, and the job that installs npm packages has no tailnet access.
+`tag:ci` may log in to oracler only as `deploy`. That account can also publish the portfolio and its API, and code deployed there can read the API's secrets. A workflow on `v5` in this repository could do so too. Only `v5` can use the `production` environment, and the job that installs npm packages has no tailnet access.
 
 Once it is live, add an identity and a Grant for this repository in the fleet inventory, and list `deploy-blog` in its `deploy` account notes.
