@@ -1,0 +1,60 @@
+%%{init: {
+  "theme": "base",
+  "themeVariables": {
+    "fontFamily": "ui-monospace, SFMono-Regular, Menlo, monospace",
+    "fontSize": "14px",
+    "lineColor": "#64748b",
+    "primaryTextColor": "#0f172a"
+  },
+  "flowchart": { "curve": "basis", "nodeSpacing": 45, "rankSpacing": 50 }
+}}%%
+flowchart TD
+    A(["🌐  Browser or curl"]) --> B["DNS<br/>name to public IP"]
+
+    subgraph GATE ["🔒 TWO FIREWALLS · both deny by default"]
+        direction TB
+        C{"Cloud firewall<br/>Oracle VCN security list<br/>invisible from the server"}
+        D{"Host firewall<br/>iptables, policy DROP"}
+    end
+
+    B --> C
+    C -->|"port not opened"| X1(["⏳ hangs, then times out"])
+    C -->|"allowed"| D
+    D -->|"dropped"| X1
+    D -->|"accepted"| E
+
+    subgraph BOX ["🖥️ YOUR SERVER"]
+        direction TB
+        E["⚡ Caddy on :80 and :443<br/>the ONLY public process"]
+        F{"which Host header?"}
+        G["Bun on 127.0.0.1:2056<br/>unreachable from outside"]
+        H["static files in /var/www"]
+    end
+
+    E --> F
+    F -->|"unknown domain"| X2(["🚫 respond 444"])
+    F -->|"/api/*"| G
+    F -->|"everything else"| H
+    G --> I(["✅ Response"])
+    H --> I
+
+    classDef gate  fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#78350f
+    classDef fail  fill:#fee2e2,stroke:#b91c1c,stroke-width:2px,color:#7f1d1d
+    classDef proxy fill:#4338ca,stroke:#312e81,stroke-width:3px,color:#ffffff
+    classDef app   fill:#e0e7ff,stroke:#6366f1,stroke-width:1.5px,color:#312e81
+    classDef ok    fill:#dcfce7,stroke:#15803d,stroke-width:2px,color:#14532d
+    classDef start fill:#f1f5f9,stroke:#64748b,stroke-width:1.5px,color:#0f172a
+
+    class C,D gate
+    class X1,X2 fail
+    class E proxy
+    class G,H app
+    class I ok
+    class A,B start
+
+    %% edges 2, 4, 7 are the three ways a request dies. keep these indices in sync
+    %% with the edge order above if you ever reorder the arrows.
+    linkStyle 2,4,7 stroke:#b91c1c,stroke-width:2.5px,stroke-dasharray:5 4
+
+    style GATE fill:#fffbeb,stroke:#f59e0b,stroke-width:1px,color:#78350f
+    style BOX  fill:#f8fafc,stroke:#94a3b8,stroke-width:1px,color:#0f172a

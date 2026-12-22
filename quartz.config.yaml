@@ -116,6 +116,7 @@ plugins:
     options:
       enableSiteMap: true
       enableRSS: true
+      includeEmptyFiles: false
   - source: "@quartz-community/favicon"
     enabled: true
   - source: "@quartz-community/og-image"
@@ -203,8 +204,9 @@ plugins:
     enabled: true
     options:
       links:
-        GitHub: https://github.com/jackyzha0/quartz
-        Discord Community: https://discord.gg/cRFFHYye7t
+        raghav56.tech: https://raghav56.tech
+        GitHub: https://github.com/Raghav-56
+        RSS: https://blog.raghav56.tech/index.xml
     layout:
       position: footer
       priority: 50
@@ -231,7 +233,7 @@ plugins:
         - tags
         - aliases
       excludedProperties: []
-      hidePropertiesView: false
+      hidePropertiesView: true
       delimiters: ---
       language: yaml
     order: 5
