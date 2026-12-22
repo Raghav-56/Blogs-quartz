@@ -1,0 +1,15 @@
+blog.raghav56.tech {
+    import certbot-wildcard
+    import common-headers-logging blog.raghav56.tech.log 10mb 5 14d
+
+    root * /var/www/blog.raghav56.tech
+    encode zstd gzip
+    # No "=404" here: it makes / return 404.
+    try_files {path} {path}.html
+    file_server
+
+    handle_errors 404 {
+        rewrite * /404.html
+        file_server
+    }
+}
