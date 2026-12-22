@@ -1,0 +1,52 @@
+#!/bin/bash
+# Publish a built blog.raghav56.tech site (gzipped tar of public/ on stdin) to the web root.
+# Usage: sudo /usr/local/sbin/deploy-blog [--dry-run] < site.tar.gz
+# Source: Raghav-56/Blogs-quartz, deploy/oracler/. Adapted from deploy-raghav56tech.
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
+umask 022
+
+WEBROOT=/var/www/blog.raghav56.tech
+OWNER=ubuntu
+MAX_ARCHIVE=$((50 * 1024 * 1024))
+MAX_UNPACKED=$((200 * 1024 * 1024))
+
+die() { echo "deploy-blog: $*" >&2; exit 1; }
+
+dry=()
+case "$#:${1-}" in
+    0:) ;;
+    1:--dry-run) dry=(--dry-run) ;;
+    *) die "usage: deploy-blog [--dry-run] < site.tar.gz" ;;
+esac
+
+exec 9>/run/deploy-blog.lock
+flock -n 9 || die "another deploy is running"
+
+work=$(mktemp -d /var/tmp/deploy-blog.XXXXXX)
+trap 'rm -rf -- "$work"' EXIT
+chmod 711 "$work"
+
+head -c "$((MAX_ARCHIVE + 1))" > "$work/site.tar.gz"
+[[ $(stat -c %s "$work/site.tar.gz") -le $MAX_ARCHIVE ]] || die "archive too large"
+
+# Unpack untrusted input as nobody, then take the tree back before checking it.
+# The trailing cat drains tar's end padding so pipefail does not see a SIGPIPE.
+mkdir "$work/site"
+chown nobody:nogroup "$work/site"
+runuser -u nobody -- bash -c \
+    'set -o pipefail; gzip -dc | head -c "$2" | { tar -x -f - -C "$1" --no-same-owner --no-same-permissions && cat >/dev/null; }' \
+    _ "$work/site" "$MAX_UNPACKED" < "$work/site.tar.gz" || die "cannot unpack archive"
+chown -R -h root:root "$work/site"
+chmod -R u=rwX,go=rX "$work/site"
+
+# Caddy follows symlinks, so only plain files and directories may be published.
+bad=$(find "$work/site" -mindepth 1 \( \( ! -type f ! -type d \) -o \( -type f -links +1 \) \) -printf '%P\n' -quit)
+[[ -z $bad ]] || die "refusing link or special file: $bad"
+for f in index.html 404.html build.txt; do
+    [[ -s $work/site/$f ]] || die "archive is missing $f"
+done
+
+runuser -u "$OWNER" -- rsync -rpt --checksum --delete --chmod=D775,F664 \
+    --itemize-changes "${dry[@]}" "$work/site/" "$WEBROOT/"
+echo "deploy-blog: ${dry:+dry run, nothing }published to $WEBROOT"
