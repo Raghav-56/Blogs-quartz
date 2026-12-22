@@ -1,5 +1,6 @@
 ---
 title: Raghav's Blog
+date: 2026-08-26
 ---
 
 Long-form posts and notes.
